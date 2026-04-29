@@ -8,8 +8,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -24,4 +24,266 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
   scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+
+@keyframes agc-orb-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(28px, -22px, 0) scale(1.08);
+  }
+}
+
+@keyframes agc-float-card {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotateX(0deg);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) rotateX(2deg);
+  }
+}
+
+@keyframes agc-ticket-breathe {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(5deg);
+  }
+  50% {
+    transform: translate3d(-5px, -7px, 0) rotate(2deg);
+  }
+}
+
+@keyframes agc-shimmer {
+  0% {
+    transform: translateX(-140%) skewX(-16deg);
+  }
+  100% {
+    transform: translateX(180%) skewX(-16deg);
+  }
+}
+
+@keyframes agc-caret-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.agc-orb {
+  animation: agc-orb-drift 8s ease-in-out infinite;
+}
+
+.agc-orb-delay {
+  animation-delay: -2.6s;
+}
+
+.agc-orb-slow {
+  animation-duration: 11s;
+  animation-delay: -4s;
+}
+
+.agc-float-card {
+  animation: agc-float-card 6.5s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+
+.agc-glass-card,
+.agc-tilt-card,
+.agc-voucher-card {
+  transform-style: preserve-3d;
+}
+
+.agc-glass-card {
+  transition:
+    transform 260ms ease,
+    border-color 260ms ease,
+    box-shadow 260ms ease;
+}
+
+.agc-glass-card:hover {
+  border-color: rgba(34, 211, 238, 0.28);
+  box-shadow: 0 28px 90px rgba(8, 145, 178, 0.14);
+  transform: translateY(-2px);
+}
+
+.agc-tilt-card {
+  transition:
+    transform 300ms ease,
+    border-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+.agc-tilt-card:hover {
+  border-color: rgba(34, 211, 238, 0.34);
+  box-shadow: 0 30px 90px rgba(34, 211, 238, 0.14);
+  transform: perspective(900px) rotateX(4deg) rotateY(-4deg) translateY(-6px);
+}
+
+.agc-voucher-card {
+  transition:
+    transform 320ms ease,
+    border-color 320ms ease,
+    box-shadow 320ms ease;
+}
+
+.agc-voucher-card:hover {
+  border-color: rgba(34, 211, 238, 0.42);
+  box-shadow: 0 34px 100px rgba(34, 211, 238, 0.18);
+  transform: perspective(1000px) rotateX(3deg) rotateY(-3deg) translateY(-8px);
+}
+
+.agc-ticket-float {
+  animation: agc-ticket-breathe 4.8s ease-in-out infinite;
+}
+
+.agc-action {
+  position: relative;
+  overflow: hidden;
+}
+
+.agc-action::after,
+.agc-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: -40% auto -40% -35%;
+  width: 32%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.42),
+    transparent
+  );
+  animation: agc-shimmer 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.agc-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.agc-typewriter-text::after {
+  content: "";
+  display: inline-block;
+  width: 0.08em;
+  height: 0.82em;
+  margin-left: 0.08em;
+  background: #67e8f9;
+  box-shadow: 0 0 24px rgba(103, 232, 249, 0.75);
+  transform: translateY(0.08em);
+  animation: agc-caret-blink 0.9s steps(1, end) infinite;
+}
+
+.agc-terminal {
+  position: relative;
+  overflow: hidden;
+}
+
+.agc-terminal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(16, 185, 129, 0.08) 0,
+    rgba(16, 185, 129, 0.08) 1px,
+    transparent 1px,
+    transparent 7px
+  );
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.agc-terminal > * {
+  position: relative;
+  z-index: 1;
+}
+
+.agc-proof-line {
+  position: relative;
+  margin-left: -6px;
+  padding-left: 14px;
+  border-radius: 12px;
+  color: rgb(110, 231, 183);
+  opacity: 0.58;
+  overflow-wrap: anywhere;
+  transform: translateX(0);
+  transition:
+    color 260ms ease,
+    opacity 260ms ease,
+    background 260ms ease,
+    box-shadow 260ms ease,
+    transform 260ms ease;
+}
+
+.agc-proof-line::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.48em;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #22d3ee;
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.9);
+  opacity: 0;
+  transform: scale(0.7);
+  transition:
+    opacity 260ms ease,
+    transform 260ms ease;
+}
+
+.agc-proof-line-active {
+  color: rgb(236, 253, 245);
+  opacity: 1;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.18), transparent 82%);
+  box-shadow: inset 2px 0 0 rgba(34, 211, 238, 0.85);
+  text-shadow: 0 0 18px rgba(52, 211, 153, 0.9);
+  transform: translateX(10px);
+}
+
+.agc-proof-line-active::before {
+  opacity: 1;
+  transform: scale(1.15);
+}
+
+@media (max-width: 640px) {
+  .agc-proof-line {
+    margin-left: 0;
+    padding-left: 12px;
+  }
+
+  .agc-proof-line-active {
+    transform: translateX(4px);
+  }
+
+  .agc-glass-card:hover,
+  .agc-voucher-card:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agc-orb,
+  .agc-float-card,
+  .agc-ticket-float,
+  .agc-action::after,
+  .agc-shimmer::after,
+  .agc-typewriter-text::after {
+    animation: none;
+  }
+
+  .agc-glass-card,
+  .agc-tilt-card,
+  .agc-voucher-card {
+    transition: none;
+  }
 }

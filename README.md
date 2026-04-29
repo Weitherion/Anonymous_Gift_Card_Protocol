@@ -2,73 +2,135 @@
 
 匿名礼品卡协议。
 
-一种匿名的礼品卡购买与支付协议。
-
+一种匿名且灵活的礼品卡购买与支付协议。
 
 
 用户A购买礼品卡，并转交给用户B使用流程：
 
-1. 用户A充值（Sol/USDC），用 secret 生成一个NFT（虚拟礼品卡）；
-2. 链下将密钥（secret）传递给用户B；
-3. 用户B，使用secret匿名验证所有权，即可使用礼品卡消费。
-
+1. 用户A充值（Sol/USDC），可任意金额，得到一个secretCode；
+2. 将secretCode传递给用户B（链下进行）；
+3. 用户B使用secretCode 匿名验证所有权（ZK proof），验证成功即可使用礼品卡消费。
 
 
 ## Merkle Tree & ZK
 
 ### ZK匿名
 
-NFT 不再代表“谁拥有”，而是代表“谁知道一个秘密（secret）”。让NFT持有者支付时不暴露身份。
+所有权不再绑定地址，而是secretCode。
+
+> 所有权不再代表“谁拥有”，而是代表“谁知道一个秘密（secret）”。
 
 commitment -- 一张固定金额的票据，
 
 amount -- 固定面额：[10000, 1000, 100, 50, 20, 10, 5, 1]
 
-secret -- 密钥，也是资金所有权
+secretCode -- 密钥，也是资金所有权。
 
-1. 用户A 生成NFT时，使用 commitment（hash）代替地址，一张固定金额的票据
-
-```js
-// 生成一个随机密钥 secret
-secret = random()
-commitment = hash(secret + amount)
-// 将 commitment 存入 Merkle Tree 做为 tree leaf
-```
-
-2. 转赠礼品卡（链下传递）
-   不用上链，链上完全不知道发生了转移。
-   A 把 secret 给 B：（多种方式）
-   * QR code
-
-   * 加密link
-
-   * NFC
-
-   * 文本
-
-3. 用户B使用礼品卡，匿名验证所有权即可
-
-```js
-// 提交 secret
-→ 合约验证 hash(secret+amount) == commitment
-→ 成功则允许消费
-```
+购买了礼品卡的用户，只需要将得到的 secretCode 交给其他用户，其他用户只用 secretCode 即可解析出可用的 Commitments，从而验证并消费。
 
 
 
-### Merkle Tree 做隐私资金池
+### 隐私资金池
 
 资金池 = 一组共享资金 + 一棵对应的 Merkle Tree + 一套规则
 
-所有钱进一个pool，每个 commitment 代表一张“可提取 amount 的票”。
+
+
+#### 生成Merkle tree
+
+链上维护 Merkle Tree 状态
+
+链上计算/更新 root
+
+链下重建完整树并生成 proof
+
+
+
+commitment = 匿名存款凭证
+
+secretCode = 取款密码
+
+nullifierHash = 一次性核销码
+
+使用commitment做为叶子节点生成merkle树
+
+```js
+// 随机生成密钥
+secretCode = random()
+// commitment用来验证交易是否存在
+commitment = hash(secretCode, amount, token, noteIndex)
+// nullifierHash用来记录该commitment是否使用过
+nullifierHash = hash(secretCode, noteIndex, "nullifier")
+```
+
+
+
+所有钱进一个pool，每个 commitment 代表一张“可提取 amount 的票”，也是一个叶子节点。
 
 > 类似 Tornado Cash
 
+```js
+// 用户充值时，链上自动更新Merkle tree，用commitment做为叶子节点，
+user deposit(amount, commitment)
+  -> program verifies funds transferred
+  -> program inserts commitment into on-chain tree
+  -> program updates root
+```
 
 
-1. 把所有 commitment 加入 Merkle Tree，更新root，链上只存 tree root
-2. 用户提交：secret（谁知道secret，谁就能花，所有权 = secret）
-3. 合约验证：
+
+因为要保证deposit和update tree root的原子性，merkle tree的状态必须在链上更新，但整棵树都放在链上消耗太大，所以链上维护 Merkle Tree 时，通常不存所有叶子节点，只存更新root必要的数据：
+
+```
+currentRoot
+nextLeafIndex
+filledSubtrees[depth]
+最近若干 historicalRoots
+```
+
+> 其中 `filledSubtrees` 用来增量更新 root，不需要保存完整 leaves。
+>
+> 链上不需要知道所有历史 leaf，只需要能安全地产生新的 root。
+
+
+
+#### 扫描secretCode下的commitments
+
+前端自动扫描
+
+```js
+for noteIndex in 0..MAX_INDEX:
+  for token in [USDC, SOL]:
+    for amount in [10000, 1000, 100, 50, 20, 10, 5, 1]:
+      commitment = hash(secretCode, amount, token, noteIndex)
+      和链上 commitment events / indexer 对比，确定commitment是否存在
+```
+
+noteIndex 是从同一个 secretCode 派生多个 commitment 的序号，noteIndex最大值为100。
+
+或者说：secretCode + noteIndex 可以确定一个唯一的 commitment。
+
+```shell
+1. A 充值后得到一个secret
+2. A 把一个 secret 给 B
+3. B 导入 secret，前端自动扫描并显示这个 secret 可消费的所有 commitments
+5. B 可以指定金额和接收地址消费
+6. 找零，找零的commitments继续归属于同一个 secret
+```
+
+
+
+#### 验证并使用secretCode
+
+1. 用户输入 secretCode ，前端生成 proof
+2. 链上验证 proof
+3. 链上检查 nullifierHash 未使用
+4. 标记 nullifierHash 已使用
+5. 转账给接收地址
+
+
+
+##### 验证Proof
 
 ```js
 // 验证proof，commitment = leaf
@@ -104,37 +166,23 @@ console.log("Proof:", proof);
 
 
 
-```shell
-# 总体流程
-commitment → Merkle Tree → root（链上）
-                    ↓
-用户提交：hash(secret + amount) + proof
-                    ↓
-验证成功 → 支付
+##### 链下的工作
 
-# 消费 & 找零
-1. 验证 commitment（50）= hash(secert + 50)
-2. 标记 nullifier（已用）			# 防 double spend
-3. 从资金池转 23 给商户
-4. 找零，生成新的 commitment（27）
-```
+生成消费时的 Merkle proof 需要所有 leaves 或至少需要完整树数据。所以链下会：
+
+\- 监听所有 Deposit events
+
+\- 保存所有 commitments
+
+\- 重建 Merkle Tree
+
+\- 生成 Merkle proof
 
 
 
-### NFT做虚拟礼品卡载体
 
-NFT 可以作为“前端展示凭证”或“礼品卡 UI 容器”。
-真正的所有权不是 NFT owner，而是 secret holder。
 
-NFT包含信息：可定义各种消费规则
 
-* amount（面额）；
-
-* token（sol / USDC）
-
-* 单次消费最大金额（optional）
-
-* 连续两次消费时间间隔（optional）
 
 
 
@@ -144,31 +192,3 @@ NFT包含信息：可定义各种消费规则
 
 1. multi pool （USDT， USDC）等，交叉取现。
 
-2. 完善展示面板
-
-
-
-## 完整流程
-
-1. A 生成 secret
-2. commitment = hash(secret, amount, token)
-3. A deposit amount 到 Vault
-4. commitment 加入 Merkle Tree
-5. A 链下把 secret 交给 B
-
-B 消费时：
-
-1. B 本地生成 ZK proof
-   证明：
-   - 知道 secret
-   - commitment = hash(secret, amount, token)
-   - commitment 在某个有效 Merkle root 中
-   - nullifierHash = hash(secret, "nullifier")
-   - payAmount <= amount
-   - amount = payAmount + changeAmount
-
-2. 链上合约验证 proof
-3. 检查 nullifierHash 未使用
-4. 标记 nullifierHash 已使用
-5. Vault 转 payAmount 给商户
-6. 如果有找零，插入新的 changeCommitment
